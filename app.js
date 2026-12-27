@@ -1,0 +1,250 @@
+const STORAGE_KEY = "cadence_static_v1";
+
+const toISO = (d) => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+};
+
+const seed = () => ({
+  activeId: "ev1",
+  events: [
+    { id: "ev1", name: "Workout", color: "#34d399", logs: {} },
+    { id: "ev2", name: "Reading", color: "#60a5fa", logs: {} }
+  ]
+});
+
+let state = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || seed();
+  } catch {
+    return seed();
+  }
+})();
+
+const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+const getActive = () => state.events.find((e) => e.id === state.activeId) || state.events[0];
+
+let viewDate = new Date();
+viewDate.setDate(1);
+
+function calcStreaks(logs) {
+  let cur = 0;
+  let best = 0;
+  let run = 0;
+  const d = new Date();
+  for (let i = 0; i < 365; i++) {
+    const iso = toISO(d);
+    if (logs[iso]) {
+      run++;
+      if (i === cur) cur++;
+      if (run > best) best = run;
+    } else {
+      run = 0;
+    }
+    d.setDate(d.getDate() - 1);
+  }
+  return { cur, best };
+}
+
+function toggleDate(iso) {
+  const ev = getActive();
+  if (!ev) return;
+  ev.logs[iso] = !ev.logs[iso];
+  if (!ev.logs[iso]) delete ev.logs[iso];
+  save();
+  render();
+}
+
+function render() {
+  const ev = getActive();
+  if (!ev) return;
+  state.activeId = ev.id;
+
+  // Sidebar
+  const list = document.getElementById("eventList");
+  list.innerHTML = "";
+  state.events.forEach((item) => {
+    const { cur } = calcStreaks(item.logs);
+    const btn = document.createElement("button");
+    btn.className = "event-item" + (item.id === ev.id ? " active" : "");
+
+    const row = document.createElement("div");
+    row.className = "row";
+
+    const dot = document.createElement("span");
+    dot.className = "dot";
+    dot.style.background = item.color;
+
+    const label = document.createElement("span");
+    label.className = "truncate";
+    label.textContent = item.name;
+
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    badge.textContent = `${cur}d`;
+
+    row.append(dot, label);
+    btn.append(row, badge);
+    btn.onclick = () => {
+      state.activeId = item.id;
+      save();
+      render();
+    };
+    list.appendChild(btn);
+  });
+
+  document.getElementById("activeTitle").textContent = ev.name;
+  const todayISO = toISO(new Date());
+  const { cur, best } = calcStreaks(ev.logs);
+  let last30 = 0;
+  const t = new Date();
+  for (let i = 0; i < 30; i++) {
+    if (ev.logs[toISO(t)]) last30++;
+    t.setDate(t.getDate() - 1);
+  }
+  document.getElementById("kpiStreak").textContent = `${cur}d`;
+  document.getElementById("kpiBest").textContent = `${best}d`;
+  document.getElementById("kpi30").textContent = `${Math.round((last30 / 30) * 100)}%`;
+  document.getElementById("kpiTotal").textContent = Object.keys(ev.logs).length;
+
+  // Calendar
+  const grid = document.getElementById("calGrid");
+  grid.innerHTML = "";
+  document.getElementById("monthLabel").textContent = viewDate.toLocaleDateString(undefined, {
+    month: "long",
+    year: "numeric"
+  });
+
+  ["S", "M", "T", "W", "T", "F", "S"].forEach((w) => {
+    const el = document.createElement("div");
+    el.className = "dow";
+    el.textContent = w;
+    grid.appendChild(el);
+  });
+
+  const firstDay = viewDate.getDay();
+  const daysInMonth = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 0).getDate();
+  for (let i = 0; i < firstDay; i++) {
+    const e = document.createElement("div");
+    e.className = "day empty";
+    grid.appendChild(e);
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const d = new Date(viewDate.getFullYear(), viewDate.getMonth(), day);
+    const iso = toISO(d);
+    const el = document.createElement("button");
+    el.className = "day" + (ev.logs[iso] ? " done" : "") + (iso === todayISO ? " today" : "");
+    el.textContent = day;
+    if (ev.logs[iso]) el.style.background = ev.color;
+    el.onclick = () => toggleDate(iso);
+    grid.appendChild(el);
+  }
+
+  // Weekly bars (8 weeks)
+  const bars = document.getElementById("weeklyBars");
+  bars.innerHTML = "";
+  for (let w = 7; w >= 0; w--) {
+    let count = 0;
+    const end = new Date();
+    end.setDate(end.getDate() - w * 7);
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(end);
+      d.setDate(end.getDate() - i);
+      if (ev.logs[toISO(d)]) count++;
+    }
+    const wrap = document.createElement("div");
+    wrap.className = "bar-wrap";
+    const bar = document.createElement("div");
+    bar.className = "bar";
+    bar.style.height = `${(count / 7) * 100}%`;
+    if (count > 0) bar.style.background = ev.color;
+    bar.title = `${count}/7 days`;
+    const lbl = document.createElement("div");
+    lbl.className = "bar-label";
+    lbl.textContent = w === 0 ? "Now" : `-${w}w`;
+    wrap.append(bar, lbl);
+    bars.appendChild(wrap);
+  }
+
+  // Heatmap (26 weeks)
+  const hm = document.getElementById("heatmap");
+  hm.innerHTML = "";
+  const start = new Date();
+  start.setDate(start.getDate() - 181);
+  for (let i = 0; i < 182; i++) {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    const iso = toISO(d);
+    const c = document.createElement("button");
+    c.className = "hm-cell";
+    c.title = `${iso}: ${ev.logs[iso] ? "Done" : "Not done"}`;
+    if (ev.logs[iso]) c.style.background = ev.color;
+    c.onclick = () => toggleDate(iso);
+    hm.appendChild(c);
+  }
+}
+
+document.getElementById("addBtn").onclick = () => {
+  const name = document.getElementById("newName").value.trim();
+  if (!name) return;
+  const color = document.getElementById("newColor").value;
+  const id = "ev_" + Date.now();
+  state.events.push({ id, name, color, logs: {} });
+  state.activeId = id;
+  document.getElementById("newName").value = "";
+  save();
+  render();
+};
+
+document.getElementById("toggleTodayBtn").onclick = () => toggleDate(toISO(new Date()));
+
+document.getElementById("deleteBtn").onclick = () => {
+  if (state.events.length <= 1) return;
+  state.events = state.events.filter((e) => e.id !== state.activeId);
+  state.activeId = state.events[0].id;
+  save();
+  render();
+};
+
+document.getElementById("prevMonth").onclick = () => {
+  viewDate.setMonth(viewDate.getMonth() - 1);
+  render();
+};
+
+document.getElementById("nextMonth").onclick = () => {
+  viewDate.setMonth(viewDate.getMonth() + 1);
+  render();
+};
+
+document.getElementById("exportBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "cadence-backup.json";
+  a.click();
+};
+
+document.getElementById("importBtn").onclick = () => document.getElementById("importFile").click();
+
+document.getElementById("importFile").onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const parsed = JSON.parse(r.result);
+      if (!parsed || !Array.isArray(parsed.events) || parsed.events.length === 0) return;
+      state = parsed;
+      save();
+      render();
+    } catch {
+      // Ignore malformed JSON files
+    }
+  };
+  r.readAsText(file);
+};
+
+render();
