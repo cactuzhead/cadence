@@ -29,6 +29,8 @@ const getActive = () => state.events.find((e) => e.id === state.activeId) || sta
 let viewDate = new Date();
 viewDate.setDate(1);
 
+let heatmapYear = new Date().getFullYear();
+
 function calcStreaks(logs) {
   let cur = 0;
   let best = 0;
@@ -57,25 +59,57 @@ function toggleDate(iso) {
   render();
 }
 
+function renameActiveEvent() {
+  const ev = getActive();
+  if (!ev) return;
+
+  const nextName = window.prompt("Rename event:", ev.name);
+  if (nextName === null) return;
+
+  const trimmed = nextName.trim();
+  if (!trimmed) return;
+
+  ev.name = trimmed;
+  save();
+  render();
+}
+
+function renderHeatmap(ev) {
+  const hm = document.getElementById("heatmap");
+  const label = document.getElementById("heatmapLabel");
+  hm.innerHTML = "";
+  label.textContent = `${heatmapYear} Heatmap`;
+
+  const jan1 = new Date(heatmapYear, 0, 1);
+  const dec31 = new Date(heatmapYear, 11, 31);
+  const todayISO = toISO(new Date());
+
+  // Pad leading days so Jan 1 lands on its actual weekday row (0 = Sun)
+  for (let i = 0; i < jan1.getDay(); i++) {
+    const pad = document.createElement("div");
+    pad.className = "hm-cell empty";
+    hm.appendChild(pad);
+  }
+
+  const cursor = new Date(jan1);
+  while (cursor <= dec31) {
+    const iso = toISO(cursor);
+    const cell = document.createElement("button");
+    cell.className = "hm-cell";
+    const done = !!ev.logs[iso];
+    cell.title = `${iso}: ${done ? "Done" : "Not done"}`;
+    if (done) cell.style.background = ev.color;
+    if (iso === todayISO) cell.style.outline = "1px solid #93c5fd";
+    cell.onclick = () => toggleDate(iso);
+    hm.appendChild(cell);
+    cursor.setDate(cursor.getDate() + 1);
+  }
+}
+
 function render() {
   const ev = getActive();
   if (!ev) return;
   state.activeId = ev.id;
-
-  document.getElementById("prevYear").onclick = () => {
-  heatmapYear -= 1;
-  render();
-};
-
-document.getElementById("thisYearBtn").onclick = () => {
-  heatmapYear = new Date().getFullYear();
-  render();
-};
-
-document.getElementById("nextYear").onclick = () => {
-  heatmapYear += 1;
-  render();
-};
 
   // Sidebar
   const list = document.getElementById("eventList");
@@ -184,22 +218,8 @@ document.getElementById("nextYear").onclick = () => {
     bars.appendChild(wrap);
   }
 
-  // Heatmap (26 weeks)
-  const hm = document.getElementById("heatmap");
-  hm.innerHTML = "";
-  const start = new Date();
-  start.setDate(start.getDate() - 181);
-  for (let i = 0; i < 182; i++) {
-    const d = new Date(start);
-    d.setDate(start.getDate() + i);
-    const iso = toISO(d);
-    const c = document.createElement("button");
-    c.className = "hm-cell";
-    c.title = `${iso}: ${ev.logs[iso] ? "Done" : "Not done"}`;
-    if (ev.logs[iso]) c.style.background = ev.color;
-    c.onclick = () => toggleDate(iso);
-    hm.appendChild(c);
-  }
+  // Full-year heatmap
+  renderHeatmap(ev);
 }
 
 document.getElementById("addBtn").onclick = () => {
@@ -215,6 +235,7 @@ document.getElementById("addBtn").onclick = () => {
 };
 
 document.getElementById("toggleTodayBtn").onclick = () => toggleDate(toISO(new Date()));
+document.getElementById("renameBtn").onclick = renameActiveEvent;
 
 document.getElementById("deleteBtn").onclick = () => {
   if (state.events.length <= 1) return;
@@ -231,6 +252,21 @@ document.getElementById("prevMonth").onclick = () => {
 
 document.getElementById("nextMonth").onclick = () => {
   viewDate.setMonth(viewDate.getMonth() + 1);
+  render();
+};
+
+document.getElementById("prevYear").onclick = () => {
+  heatmapYear -= 1;
+  render();
+};
+
+document.getElementById("thisYearBtn").onclick = () => {
+  heatmapYear = new Date().getFullYear();
+  render();
+};
+
+document.getElementById("nextYear").onclick = () => {
+  heatmapYear += 1;
   render();
 };
 
@@ -263,55 +299,3 @@ document.getElementById("importFile").onchange = (e) => {
 };
 
 render();
-
-
-function renameActiveEvent() {
-  const ev = getActive();
-  if (!ev) return;
-
-  const nextName = window.prompt("Rename event:", ev.name);
-  if (nextName === null) return;
-
-  const trimmed = nextName.trim();
-  if (!trimmed) return;
-
-  ev.name = trimmed;
-  save();
-  render();
-}
-
-document.getElementById("renameBtn").onclick = renameActiveEvent;
-
-let heatmapYear = new Date().getFullYear();
-
-function renderHeatmap(ev) {
-  const hm = document.getElementById("heatmap");
-  const label = document.getElementById("heatmapLabel");
-  hm.innerHTML = "";
-  label.textContent = `${heatmapYear} Heatmap`;
-
-  const jan1 = new Date(heatmapYear, 0, 1);
-  const dec31 = new Date(heatmapYear, 11, 31);
-  const todayISO = toISO(new Date());
-
-  // Pad leading days so Jan 1 lands on its actual weekday row (0 = Sun)
-  for (let i = 0; i < jan1.getDay(); i++) {
-    const pad = document.createElement("div");
-    pad.className = "hm-cell empty";
-    hm.appendChild(pad);
-  }
-
-  const cursor = new Date(jan1);
-  while (cursor <= dec31) {
-    const iso = toISO(cursor);
-    const cell = document.createElement("button");
-    cell.className = "hm-cell";
-    const done = !!ev.logs[iso];
-    cell.title = `${iso}: ${done ? "Done" : "Not done"}`;
-    if (done) cell.style.background = ev.color;
-    if (iso === todayISO) cell.style.outline = "1px solid #93c5fd";
-    cell.onclick = () => toggleDate(iso);
-    hm.appendChild(cell);
-    cursor.setDate(cursor.getDate() + 1);
-  }
-}
