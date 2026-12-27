@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cadence — Boolean Calendar Tracker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <aside>
+    <div class="brand">Cadence<span>.</span></div>
+    <div class="event-list" id="eventList"></div>
+    <div class="add-box">
+      <input type="text" id="newName" placeholder="New event..." />
+      <input type="color" id="newColor" value="#34d399" title="Pick color" />
+      <button class="primary" id="addBtn">+</button>
+    </div>
+    <div class="toolbar">
+      <button id="exportBtn">Export JSON</button>
+      <button id="importBtn">Import</button>
+      <input type="file" id="importFile" accept=".json" hidden />
+    </div>
+  </aside>
+
+  <main>
+    <header>
+      <div>
+        <h1 id="activeTitle">Daily Event</h1>
+        <div class="sub">Click any day on the calendar or heatmap to toggle Done / Not Done</div>
+      </div>
+      <div class="toolbar">
+        <button id="toggleTodayBtn" class="primary">Toggle Today</button>
+        <button id="deleteBtn" class="danger">Delete Event</button>
+      </div>
+    </header>
+
+    <section class="kpis">
+      <div class="card"><div class="kpi-label">Current Streak</div><div class="kpi-val" id="kpiStreak">0d</div></div>
+      <div class="card"><div class="kpi-label">Best Streak</div><div class="kpi-val" id="kpiBest">0d</div></div>
+      <div class="card"><div class="kpi-label">Last 30 Days</div><div class="kpi-val" id="kpi30">0%</div></div>
+      <div class="card"><div class="kpi-label">Total Logged</div><div class="kpi-val" id="kpiTotal">0</div></div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="cal-header">
+          <button id="prevMonth">←</button>
+          <strong id="monthLabel"></strong>
+          <button id="nextMonth">→</button>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+      <div class="card">
+        <strong>Weekly Completions (Last 8 Weeks)</strong>
+        <div class="bars" id="weeklyBars"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-title"><strong>Last 26 Weeks Heatmap</strong></div>
+      <div class="heatmap" id="heatmap"></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
