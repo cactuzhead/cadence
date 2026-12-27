@@ -62,6 +62,21 @@ function render() {
   if (!ev) return;
   state.activeId = ev.id;
 
+  document.getElementById("prevYear").onclick = () => {
+  heatmapYear -= 1;
+  render();
+};
+
+document.getElementById("thisYearBtn").onclick = () => {
+  heatmapYear = new Date().getFullYear();
+  render();
+};
+
+document.getElementById("nextYear").onclick = () => {
+  heatmapYear += 1;
+  render();
+};
+
   // Sidebar
   const list = document.getElementById("eventList");
   list.innerHTML = "";
