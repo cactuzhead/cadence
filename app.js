@@ -248,3 +248,21 @@ document.getElementById("importFile").onchange = (e) => {
 };
 
 render();
+
+
+function renameActiveEvent() {
+  const ev = getActive();
+  if (!ev) return;
+
+  const nextName = window.prompt("Rename event:", ev.name);
+  if (nextName === null) return;
+
+  const trimmed = nextName.trim();
+  if (!trimmed) return;
+
+  ev.name = trimmed;
+  save();
+  render();
+}
+
+document.getElementById("renameBtn").onclick = renameActiveEvent;
