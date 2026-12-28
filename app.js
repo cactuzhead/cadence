@@ -157,6 +157,9 @@ function render() {
   document.getElementById("kpiBest").textContent = `${best}d`;
   document.getElementById("kpi30").textContent = `${Math.round((last30 / 30) * 100)}%`;
   document.getElementById("kpiTotal").textContent = Object.keys(ev.logs).length;
+  const sinceLast = daysSinceLast(ev.logs);
+  document.getElementById("kpiSince").textContent =
+    sinceLast === null ? "—" : sinceLast === 0 ? "Today" : `${sinceLast}d`;
 
   // Calendar
   const grid = document.getElementById("calGrid");
@@ -267,6 +270,12 @@ document.getElementById("thisYearBtn").onclick = () => {
 
 document.getElementById("nextYear").onclick = () => {
   heatmapYear += 1;
+  render();
+};
+
+document.getElementById("todayBtn").onclick = () => {
+  const now = new Date();
+  viewDate = new Date(now.getFullYear(), now.getMonth(), 1);
   render();
 };
 
