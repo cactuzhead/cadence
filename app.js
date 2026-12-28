@@ -332,3 +332,47 @@ function daysSinceLast(logs) {
   const diffDays = Math.round((today.getTime() - latestMs) / 86400000);
   return Math.max(0, diffDays);
 }
+
+function renderHeatmap(ev) {
+  const hm = document.getElementById("heatmap");
+  const label = document.getElementById("heatmapLabel");
+  const countEl = document.getElementById("heatmapCount");
+  hm.innerHTML = "";
+  label.textContent = `${heatmapYear} Heatmap`;
+
+  const jan1 = new Date(heatmapYear, 0, 1);
+  const dec31 = new Date(heatmapYear, 11, 31);
+  const todayISO = toISO(new Date());
+  const yearPrefix = `${heatmapYear}-`;
+
+  let yearTotal = 0;
+  for (const [iso, done] of Object.entries(ev.logs)) {
+    if (done && iso.startsWith(yearPrefix)) {
+      yearTotal++;
+    }
+  }
+  if (countEl) {
+    countEl.textContent = `${yearTotal} logged`;
+  }
+
+  // Pad leading days so Jan 1 lands on its actual weekday row (0 = Sun)
+  for (let i = 0; i < jan1.getDay(); i++) {
+    const pad = document.createElement("div");
+    pad.className = "hm-cell empty";
+    hm.appendChild(pad);
+  }
+
+  const cursor = new Date(jan1);
+  while (cursor <= dec31) {
+    const iso = toISO(cursor);
+    const cell = document.createElement("button");
+    cell.className = "hm-cell";
+    const done = !!ev.logs[iso];
+    cell.title = `${iso}: ${done ? "Done" : "Not done"}`;
+    if (done) cell.style.background = ev.color;
+    if (iso === todayISO) cell.style.outline = "1px solid #93c5fd";
+    cell.onclick = () => toggleDate(iso);
+    hm.appendChild(cell);
+    cursor.setDate(cursor.getDate() + 1);
+  }
+}
