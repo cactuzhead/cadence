@@ -39,6 +39,7 @@
       <div class="card"><div class="kpi-label">Current Streak</div><div class="kpi-val" id="kpiStreak">0d</div></div>
       <div class="card"><div class="kpi-label">Best Streak</div><div class="kpi-val" id="kpiBest">0d</div></div>
       <div class="card"><div class="kpi-label">Last 30 Days</div><div class="kpi-val" id="kpi30">0%</div></div>
+      <div class="card"><div class="kpi-label">Days Since Last</div><div class="kpi-val" id="kpiSince">—</div></div>
       <div class="card"><div class="kpi-label">Total Logged</div><div class="kpi-val" id="kpiTotal">0</div></div>
     </section>
 
@@ -47,7 +48,10 @@
         <div class="cal-header">
           <button id="prevMonth">←</button>
           <strong id="monthLabel"></strong>
-          <button id="nextMonth">→</button>
+          <div class="toolbar">
+            <button id="todayBtn">Today</button>
+            <button id="nextMonth">→</button>
+          </div>
         </div>
         <div class="cal-grid" id="calGrid"></div>
       </div>
