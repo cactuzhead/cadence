@@ -299,3 +299,27 @@ document.getElementById("importFile").onchange = (e) => {
 };
 
 render();
+
+function parseISOLocal(iso) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function daysSinceLast(logs) {
+  const keys = Object.keys(logs);
+  if (keys.length === 0) return null;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  let latestMs = -Infinity;
+  for (const iso of keys) {
+    if (!logs[iso]) continue;
+    const ms = parseISOLocal(iso).getTime();
+    if (ms > latestMs) latestMs = ms;
+  }
+
+  if (!Number.isFinite(latestMs)) return null;
+  const diffDays = Math.round((today.getTime() - latestMs) / 86400000);
+  return Math.max(0, diffDays);
+}
