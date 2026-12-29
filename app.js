@@ -153,6 +153,12 @@ function render() {
     if (ev.logs[toISO(t)]) last30++;
     t.setDate(t.getDate() - 1);
   }
+
+  const colorInput = document.getElementById("eventColorBtn");
+  if (colorInput) {
+    colorInput.value = ev.color;
+  }
+  
   document.getElementById("kpiStreak").textContent = `${cur}d`;
   document.getElementById("kpiBest").textContent = `${best}d`;
   document.getElementById("kpi30").textContent = `${Math.round((last30 / 30) * 100)}%`;
@@ -279,6 +285,10 @@ document.getElementById("todayBtn").onclick = () => {
   render();
 };
 
+const eventColorBtn = document.getElementById("eventColorBtn");
+eventColorBtn.oninput = (e) => updateActiveEventColor(e.target.value);
+eventColorBtn.onchange = (e) => updateActiveEventColor(e.target.value);
+
 document.getElementById("exportBtn").onclick = () => {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
@@ -375,4 +385,12 @@ function renderHeatmap(ev) {
     hm.appendChild(cell);
     cursor.setDate(cursor.getDate() + 1);
   }
+}
+
+function updateActiveEventColor(nextColor) {
+  const ev = getActive();
+  if (!ev || !/^#[0-9a-fA-F]{6}$/.test(nextColor)) return;
+  ev.color = nextColor;
+  save();
+  render();
 }
